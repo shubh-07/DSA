@@ -1,0 +1,169 @@
+# LRU Cache - Complete Theory & Implementation Guide
+
+## What is an LRU Cache?
+
+An **LRU Cache (Least Recently Used Cache)** is a data structure that stores a limited number of items and discards the least recently used items first when the cache reaches its capacity.
+
+It's commonly used in operating systems, databases, and web applications to improve performance by caching frequently accessed data.
+
+## Key Concepts
+
+### Capacity
+The maximum number of items the cache can hold.
+
+### Usage Order
+Items are tracked based on how recently they were accessed.
+- If you read/write an item, it becomes the most recently used (MRU).
+- If the cache is full, the least recently used (LRU) item is removed.
+
+## Operations
+
+- **get(key)** → return the value if present, otherwise -1.
+- **put(key, value)** → insert/update the value. If full, evict the LRU entry.
+
+## Efficient Implementation
+
+Needs **O(1)** for both get and put operations.
+
+Achieved using:
+- **HashMap** (stores key → reference to node)
+- **Doubly Linked List** (to maintain the usage order quickly)
+  - Head → Most recently used
+  - Tail → Least recently used
+
+## Understanding `_addNode` Helper
+
+The `_addNode` helper is at the heart of how the doubly linked list part of the LRU cache works.
+
+### Context
+- We maintain a doubly linked list with dummy head and dummy tail.
+- The most recently used (MRU) node is always right after the head.
+- `_addNode(node)` inserts a new node at the front (right after head).
+
+When you call `_addNode(node)`, you're saying: **"Make this node the most recently used one."**
+
+### Step-by-step of `_addNode(node)`
+
+```javascript
+_addNode(node) {
+  node.prev = this.head;              // 1️⃣ New node's prev = head
+  node.next = this.head.next;         // 2️⃣ New node's next = old first node
+  this.head.next.prev = node;         // 3️⃣ Old first node's prev = new node
+  this.head.next = node;              // 4️⃣ Head now points to new node
+}
+```
+
+### Visual Example
+
+**Before adding:**
+```
+HEAD <-> A <-> B <-> TAIL
+```
+
+**After calling `_addNode(X)`:**
+
+Step 1 & 2: `X.prev = HEAD`, `X.next = A`
+Step 3: `A.prev = X`
+Step 4: `HEAD.next = X`
+
+**Resulting list:**
+```
+HEAD <-> X <-> A <-> B <-> TAIL
+```
+
+### Why this is useful?
+- Any time you put a new node or access a recent node, you want to move it to the front.
+- `_addNode(node)` ensures insertion at the head side is **O(1)**.
+- No traversal required → constant time performance.
+
+## Understanding `_removeNode`
+
+```javascript
+_removeNode(node) {
+  node.prev.next = node.next;
+  node.next.prev = node.prev;
+}
+```
+
+This only detaches the node from the doubly linked list. It does **not** touch the map (the HashMap that stores key → node).
+
+### ⚠️ Why we usually don't put `delete this.map[node.key]` here
+
+`_removeNode` is also called in `moveToHead(node)`:
+
+```javascript
+_moveToHead(node) {
+  this._removeNode(node);   // temporarily remove
+  this._addNode(node);      // reinsert at front
+}
+```
+
+If `_removeNode` deletes from the map here, you lose the entry! That means after `get(key)` or `put(key,value)`, the node would no longer exist in the map. 🚨
+
+### ✅ Best Practice
+
+Keep list operations (unlink/add) and map operations (set/delete) separate.
+
+Use:
+- `_removeNode` → only handles linked list pointers
+- `delete this.map[node.key]` → do it only in eviction logic (put when size > capacity).
+
+## Helper Operations (all O(1))
+
+- **addToHead(node)** — insert node right after head (mark MRU)
+- **removeNode(node)** — unlink node from its current position
+- **moveToHead(node)** — used after access/update
+- **popTail()** — remove and return the LRU node (node before tail)
+
+## Primary Operations
+
+- **get(key)** → returns value or -1
+- **put(key, value)** → insert or update
+
+## Edge Cases & Interview Notes
+
+- If capacity <= 0, either reject or treat as capacity 0 (always return -1 on get and immediately evict on put).
+- Use dummy head/tail to simplify insert/remove (no null checks).
+- Explain why this is O(1): hashmap gives O(1) lookup; list operations (insert/remove) are O(1) with node pointers.
+- **Space complexity:** O(capacity) (hashmap + nodes).
+
+## Advanced Variations
+
+### 1. LRU Cache with TTL (Time-To-Live / Expiration)
+
+**Idea:** Each cache entry has an expiry timestamp.
+
+**Challenge:** A key might be in cache but expired → must treat as not found.
+
+**Extra changes:**
+- Store `expiryTime` in each node: `expiryTime = currentTime + ttl`.
+- **On get:**
+  - Check if `currentTime > node.expiryTime`.
+  - If expired → remove from cache + return -1.
+- **On put:**
+  - Same as before, but attach expiry.
+
+**Optional optimization:**
+- Maintain a min-heap (priority queue) keyed by expiry time for fast cleanup.
+- Background thread/cron can evict expired nodes lazily.
+
+### 2. Variable-Sized Items (e.g., caching large objects, files)
+
+**Problem:** Instead of number of entries, capacity depends on total size (e.g., MBs).
+
+**Fix:**
+- Each node stores `itemSize`.
+- LRUCache tracks `usedSize` instead of count.
+- **On put:**
+  - While `usedSize + itemSize > maxCapacity`, evict from tail until enough space.
+- **On get:**
+  - Same as normal (still move to head).
+
+**Example:**
+Capacity = 100MB. Insert [File1=60MB, File2=50MB]. Cache full → evict File1 (oldest) to fit.
+
+## Implementation Complexity
+
+- **Time Complexity:** O(1) for both get and put operations
+- **Space Complexity:** O(capacity)
+- **Key Data Structures:** HashMap + Doubly Linked List

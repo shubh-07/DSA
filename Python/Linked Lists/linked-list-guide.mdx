@@ -1,0 +1,133 @@
+# Linked List Guide
+
+## Definition
+A **linked list** is a linear data structure where elements (nodes) are stored in sequence, but not in contiguous memory locations. Each node contains data and a reference (pointer) to the next node.
+
+## Core Concepts
+
+### Node Structure
+```python
+class Node:
+    def __init__(self, data):
+        self.data = data    # Stores the actual value
+        self.next = None    # Points to next node
+```
+
+### Key Pointers
+- **Head**: Reference to the first node in the list
+- **Tail**: Reference to the last node in the list (optional, improves append performance)
+- **Next**: Pointer in each node that references the following node
+
+### Types
+- **Singly Linked List**: Each node points to the next node
+- **Doubly Linked List**: Each node has pointers to both next and previous nodes
+- **Circular Linked List**: Last node points back to the first node
+
+## Advantages
+- **Dynamic Size**: Can grow/shrink during runtime
+- **Memory Efficient**: Only allocates memory when needed
+- **Easy Insertion/Deletion**: O(1) at the beginning
+- **No Memory Waste**: No unused allocated space
+
+## Disadvantages
+- **No Random Access**: Must traverse from head to reach elements
+- **Extra Memory**: Requires additional memory for pointers
+- **Not Cache Friendly**: Nodes may be scattered in memory
+- **Sequential Access Only**: Cannot directly access middle elements
+
+## Time Complexity
+| Operation | Time Complexity |
+|-----------|----------------|
+| Access    | O(n)           |
+| Search    | O(n)           |
+| Insertion | O(1) at head, O(n) at position |
+| Deletion  | O(1) at head, O(n) at position |
+
+## Use Cases
+- **Undo functionality** in applications
+- **Music playlists** (next/previous song)
+- **Browser history** navigation
+- **Implementation of stacks and queues**
+- **Memory management** in operating systems
+
+## Common Interview Problems
+
+### 1. Reverse a Linked List
+```python
+def reverse(head):
+    prev, current = None, head
+    while current:
+        next_node = current.next
+        current.next = prev
+        prev = current
+        current = next_node
+    return prev
+```
+
+### 2. Detect Cycle (Floyd's Algorithm)
+```python
+def has_cycle(head):
+    slow = fast = head
+    while fast and fast.next:
+        slow = slow.next
+        fast = fast.next.next
+        if slow == fast:
+            return True
+    return False
+```
+
+### 3. Find Middle Element
+```python
+def find_middle(head):
+    slow = fast = head
+    while fast and fast.next:
+        slow = slow.next
+        fast = fast.next.next
+    return slow
+```
+
+### 4. Merge Two Sorted Lists
+```python
+def merge_sorted(l1, l2):
+    dummy = Node(0)
+    current = dummy
+    
+    while l1 and l2:
+        if l1.data <= l2.data:
+            current.next = l1
+            l1 = l1.next
+        else:
+            current.next = l2
+            l2 = l2.next
+        current = current.next
+    
+    current.next = l1 or l2
+    return dummy.next
+```
+
+### 5. Remove Nth Node from End
+```python
+def remove_nth_from_end(head, n):
+    dummy = Node(0)
+    dummy.next = head
+    first = second = dummy
+    
+    # Move first n+1 steps ahead
+    for _ in range(n + 1):
+        first = first.next
+    
+    # Move both until first reaches end
+    while first:
+        first = first.next
+        second = second.next
+    
+    second.next = second.next.next
+    return dummy.next
+```
+
+## Key Interview Tips
+- Always consider **edge cases** (empty list, single node)
+- Use **two pointers** technique for many problems
+- Draw diagrams to visualize pointer movements
+- Practice **in-place** operations to save space
+- Remember to handle **memory cleanup** in languages like C++
